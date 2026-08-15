@@ -21,13 +21,22 @@ class GraphSetup:
         tool_nodes: Dict[str, ToolNode],
         conditional_logic: ConditionalLogic,
         analyst_concurrency_limit: int = 1,
+        extra_analyst_tools: Dict[str, list] = None,
     ):
-        """Initialize with required components."""
+        """Initialize with required components.
+
+        ``extra_analyst_tools`` maps analyst key ("market"/"social"/"news"/
+        "fundamentals") to a list of extra @tool-decorated callables bound
+        into that analyst's LLM alongside its default tools. Currently only
+        "fundamentals" is consumed below; wire up other keys the same way if
+        needed.
+        """
         self.quick_thinking_llm = quick_thinking_llm
         self.deep_thinking_llm = deep_thinking_llm
         self.tool_nodes = tool_nodes
         self.conditional_logic = conditional_logic
         self.analyst_concurrency_limit = analyst_concurrency_limit
+        self.extra_analyst_tools = extra_analyst_tools or {}
 
     def setup_graph(
         self, selected_analysts=["market", "social", "news", "fundamentals"]
@@ -50,7 +59,9 @@ class GraphSetup:
             "market": lambda: create_market_analyst(self.quick_thinking_llm),
             "social": lambda: create_sentiment_analyst(self.quick_thinking_llm),
             "news": lambda: create_news_analyst(self.quick_thinking_llm),
-            "fundamentals": lambda: create_fundamentals_analyst(self.quick_thinking_llm),
+            "fundamentals": lambda: create_fundamentals_analyst(
+                self.quick_thinking_llm, extra_tools=self.extra_analyst_tools.get("fundamentals")
+            ),
         }
 
         # Create researcher and manager nodes
